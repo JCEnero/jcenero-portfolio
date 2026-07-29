@@ -123,11 +123,10 @@ export default function BlogPostDetail() {
 
         {/* Title */}
         <h1
-          className="font-black tracking-[-0.04em] leading-[1.1] mb-6"
+          className="font-black tracking-[-0.04em] leading-[1.1] mb-6 text-foreground"
           style={{
             fontFamily: "'Inter', sans-serif",
             fontSize: post.title_font_size,
-            color: post.title_font_color,
           }}
         >
           {post.title}
@@ -171,11 +170,10 @@ export default function BlogPostDetail() {
             components={{
               h2: ({ children }) => (
                 <h2
-                  className="font-bold mt-12 mb-4"
+                  className="font-bold mt-12 mb-4 text-foreground"
                   style={{
                     fontFamily: "'Inter', sans-serif",
                     fontSize: post.body_font_size,
-                    color: post.body_font_color,
                   }}
                 >
                   {children}
@@ -183,11 +181,10 @@ export default function BlogPostDetail() {
               ),
               h3: ({ children }) => (
                 <h3
-                  className="font-bold mt-8 mb-3"
+                  className="font-bold mt-8 mb-3 text-foreground"
                   style={{
                     fontFamily: "'Inter', sans-serif",
                     fontSize: post.body_font_size,
-                    color: post.body_font_color,
                   }}
                 >
                   {children}
@@ -195,17 +192,16 @@ export default function BlogPostDetail() {
               ),
               p: ({ children }) => (
                 <p
-                  className="leading-[1.8] mb-6"
+                  className="leading-[1.8] mb-6 text-foreground"
                   style={{
                     fontSize: post.body_font_size,
-                    color: post.body_font_color,
                   }}
                 >
                   {children}
                 </p>
               ),
               strong: ({ children }) => (
-                <strong className="font-semibold">
+                <strong className="font-semibold text-foreground">
                   {children}
                 </strong>
               ),
@@ -220,21 +216,20 @@ export default function BlogPostDetail() {
                 </blockquote>
               ),
               ul: ({ children }) => (
-                <ul className="list-disc pl-6 mb-6 space-y-2">
+                <ul className="list-disc pl-6 mb-6 space-y-2 text-foreground">
                   {children}
                 </ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal pl-6 mb-6 space-y-2">
+                <ol className="list-decimal pl-6 mb-6 space-y-2 text-foreground">
                   {children}
                 </ol>
               ),
               li: ({ children }) => (
                 <li
-                  className="leading-[1.8]"
+                  className="leading-[1.8] text-foreground"
                   style={{
                     fontSize: post.body_font_size,
-                    color: post.body_font_color,
                   }}
                 >
                   {children}
