@@ -17,6 +17,7 @@ interface Project {
   year: string;
   category: string;
   viz: "cloud" | "cicd" | "monitoring";
+  image_url?: string | null;
   featured: boolean;
 }
 
@@ -34,7 +35,7 @@ export default function FeaturedWork() {
         .from("projects")
         .select("*")
         .eq("featured", true)
-        .order("created_at", { ascending: false })
+        .order("position", { ascending: true })
         .limit(3);
 
       if (error) throw error;
@@ -72,7 +73,15 @@ export default function FeaturedWork() {
         <div className="grid grid-cols-3 gap-8">
           {projects.map((p) => (
             <div key={p.id} className="group cursor-pointer">
-              {p.type === "phone" ? (
+              {p.image_url ? (
+                <div className="relative w-full h-72 overflow-hidden rounded-lg border border-border">
+                  <img
+                    src={p.image_url}
+                    alt={p.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : p.type === "phone" ? (
                 <PhoneMockup>
                   <MonitoringViz />
                 </PhoneMockup>

@@ -10,8 +10,7 @@ export default function Interests() {
         Interests
       </h2>
       <p className="text-[13px] text-muted-foreground leading-[1.75]">
-        Open-source tooling, platform engineering, SRE practices, and the intersection of developer
-        experience and reliability. Outside work, I follow motorsports and experiment with home automation.
+       I'm passionate about cloud computing, DevOps, and building modern web applications. I enjoy turning ideas into real projects, experimenting with new technologies, and constantly improving my skills through hands-on learning.
       </p>
     </div>
   );

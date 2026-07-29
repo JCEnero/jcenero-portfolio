@@ -16,6 +16,7 @@ interface Project {
   year: string;
   category: string;
   viz: "cloud" | "cicd" | "monitoring";
+  image_url?: string | null;
   link?: string;
   github_link?: string;
 }
@@ -55,8 +56,16 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         </button>
       )}
 
-      {/* Mockup */}
-      {project.type === "phone" ? (
+      {/* Mockup or Uploaded Image */}
+      {project.image_url ? (
+        <div className="relative w-full h-80 overflow-hidden rounded-lg border border-border">
+          <img
+            src={project.image_url}
+            alt={project.title}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      ) : project.type === "phone" ? (
         <PhoneMockup>
           <MonitoringViz />
         </PhoneMockup>

@@ -9,8 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../..
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../app/components/ui/dialog";
 import { Switch } from "../../app/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../app/components/ui/select";
-import { Plus, Pencil, Trash2, ArrowLeft } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, GripVertical } from "lucide-react";
 import { toast } from "sonner";
+import ImageUpload from "../components/ImageUpload";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 interface BlogPost {
   id: string;
@@ -31,6 +33,7 @@ interface BlogPost {
   body_font_size: string;
   body_font_color: string;
   published: boolean;
+  position: number;
 }
 
 export default function AdminBlog() {
@@ -49,7 +52,7 @@ export default function AdminBlog() {
     date: "",
     read_time: "",
     tags: "",
-    featured_image: "",
+    featured_image: "" as string | null,
     author: "John Carl Enero",
     author_avatar: "",
     title_font_size: "48px",
@@ -68,7 +71,7 @@ export default function AdminBlog() {
       const { data, error } = await supabase
         .from("blog_posts")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("position", { ascending: true });
 
       if (error) throw error;
       setBlogPosts(data || []);
@@ -90,7 +93,7 @@ export default function AdminBlog() {
       date: "",
       read_time: "",
       tags: "",
-      featured_image: "",
+      featured_image: null,
       author: "John Carl Enero",
       author_avatar: "",
       title_font_size: "48px",
@@ -114,7 +117,7 @@ export default function AdminBlog() {
       date: post.date,
       read_time: post.read_time,
       tags: post.tags.join(", "),
-      featured_image: post.featured_image || "",
+      featured_image: post.featured_image,
       author: post.author,
       author_avatar: post.author_avatar || "",
       title_font_size: post.title_font_size,
@@ -202,6 +205,35 @@ export default function AdminBlog() {
       toast.error("Failed to delete blog post");
     }
   }
+
+  const handleDragEnd = async (result: any) => {
+    if (!result.destination) return;
+
+    const items = Array.from(blogPosts);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    setBlogPosts(items);
+
+    // Update positions in database
+    const updates = items.map((post, index) => ({
+      id: post.id,
+      position: index
+    }));
+
+    try {
+      for (const update of updates) {
+        await supabase
+          .from("blog_posts")
+          .update({ position: update.position })
+          .eq("id", update.id);
+      }
+      toast.success("Order updated successfully");
+    } catch (error) {
+      toast.error("Failed to update order");
+      fetchBlogPosts(); // Revert on error
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -340,12 +372,11 @@ export default function AdminBlog() {
                   <div className="space-y-4">
                     <h3 className="text-sm font-semibold text-foreground">Media</h3>
                     <div className="space-y-2">
-                      <Label htmlFor="featured_image">Featured Image URL (optional)</Label>
-                      <Input
-                        id="featured_image"
-                        value={formData.featured_image}
-                        onChange={(e) => setFormData({ ...formData, featured_image: e.target.value })}
-                        placeholder="https://example.com/image.jpg"
+                      <Label>Featured Image</Label>
+                      <ImageUpload
+                        currentImageUrl={formData.featured_image}
+                        onImageUrlChange={(url) => setFormData({ ...formData, featured_image: url })}
+                        folder="blog"
                       />
                     </div>
                   </div>
@@ -482,47 +513,71 @@ export default function AdminBlog() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4">
-            {blogPosts.map((post) => (
-              <Card key={post.id}>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <CardTitle>{post.title}</CardTitle>
-                        {!post.published && (
-                          <span className="text-xs bg-secondary px-2 py-0.5 rounded">Draft</span>
-                        )}
-                      </div>
-                      <CardDescription className="mt-1">{post.excerpt}</CardDescription>
-                    </div>
-                    <div className="flex gap-2 ml-4">
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(post)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(post.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-                    <span>{post.date}</span>
-                    <span>•</span>
-                    <span>{post.read_time}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {post.tags.map((t) => (
-                      <span key={t} className="text-xs bg-secondary px-2 py-0.5 rounded">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="blogPosts">
+              {(provided) => (
+                <div
+                  {...provided.droppableProps}
+                  ref={provided.innerRef}
+                  className="grid gap-4"
+                >
+                  {blogPosts.map((post, index) => (
+                    <Draggable key={post.id} draggableId={post.id} index={index}>
+                      {(provided, snapshot) => (
+                        <Card
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={snapshot.isDragging ? "shadow-lg" : ""}
+                        >
+                          <CardHeader>
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start gap-3 flex-1">
+                                <div {...provided.dragHandleProps} className="cursor-grab active:cursor-grabbing pt-1">
+                                  <GripVertical className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <CardTitle>{post.title}</CardTitle>
+                                    {!post.published && (
+                                      <span className="text-xs bg-secondary px-2 py-0.5 rounded">Draft</span>
+                                    )}
+                                  </div>
+                                  <CardDescription className="mt-1">{post.excerpt}</CardDescription>
+                                </div>
+                              </div>
+                              <div className="flex gap-2">
+                                <Button variant="ghost" size="sm" onClick={() => handleEdit(post)}>
+                                  <Pencil className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleDelete(post.id)}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                              <span>{post.date}</span>
+                              <span>•</span>
+                              <span>{post.read_time}</span>
+                            </div>
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {post.tags.map((t) => (
+                                <span key={t} className="text-xs bg-secondary px-2 py-0.5 rounded">
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         )}
       </main>
     </div>

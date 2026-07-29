@@ -3,6 +3,28 @@
 
 -- Note: Supabase has uuid-ossp extension enabled by default, so we don't need to create it
 
+-- Create storage bucket for images
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('images', 'images', true)
+ON CONFLICT (id) DO NOTHING;
+
+-- Allow public access to images bucket
+DROP POLICY IF EXISTS "Public Access" ON storage.objects;
+CREATE POLICY "Public Access" ON storage.objects FOR SELECT
+USING (bucket_id = 'images');
+
+DROP POLICY IF EXISTS "Authenticated Upload" ON storage.objects;
+CREATE POLICY "Authenticated Upload" ON storage.objects FOR INSERT
+WITH CHECK (bucket_id = 'images' AND auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Authenticated Update" ON storage.objects;
+CREATE POLICY "Authenticated Update" ON storage.objects FOR UPDATE
+WITH CHECK (bucket_id = 'images' AND auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Authenticated Delete" ON storage.objects;
+CREATE POLICY "Authenticated Delete" ON storage.objects FOR DELETE
+USING (bucket_id = 'images' AND auth.role() = 'authenticated');
+
 -- Projects table
 CREATE TABLE IF NOT EXISTS projects (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
@@ -15,7 +37,9 @@ CREATE TABLE IF NOT EXISTS projects (
   viz TEXT NOT NULL CHECK (viz IN ('cloud', 'cicd', 'monitoring')),
   image_url TEXT,
   link TEXT,
+  github_link TEXT,
   featured BOOLEAN DEFAULT false,
+  position INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -40,6 +64,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
   body_font_size TEXT DEFAULT '16px',
   body_font_color TEXT DEFAULT '#333333',
   published BOOLEAN DEFAULT true,
+  position INTEGER DEFAULT 0,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -295,6 +320,22 @@ BEGIN
     WHERE table_name = 'projects' AND column_name = 'github_link'
   ) THEN
     ALTER TABLE projects ADD COLUMN github_link TEXT;
+  END IF;
+
+  -- Add position column to projects if it doesn't exist
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'projects' AND column_name = 'position'
+  ) THEN
+    ALTER TABLE projects ADD COLUMN position INTEGER DEFAULT 0;
+  END IF;
+
+  -- Add position column to blog_posts if it doesn't exist
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'blog_posts' AND column_name = 'position'
+  ) THEN
+    ALTER TABLE blog_posts ADD COLUMN position INTEGER DEFAULT 0;
   END IF;
 END $$;
 
